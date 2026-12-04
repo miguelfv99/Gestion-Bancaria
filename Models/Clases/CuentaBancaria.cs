@@ -1,13 +1,19 @@
-﻿using System.Globalization;
-using GestionBancaria.Models.Enums;
+﻿using GestionBancaria.Models.Enums;
+using GestionBancaria.Utils;
 
 namespace GestionBancaria.Models.Clases;
 
 public class CuentaBancaria
 {
+    private static int _contadorId = 1;
+
+    public int Id { get; } = _contadorId++;
+    
     public required string Titular { get; init; } = string.Empty;
 
     public required string DniTitular { get; init; } = string.Empty;
+    
+    public DateTime FechaApertura { get; } = DateTime.Now;
 
     public decimal Saldo {
         get;
@@ -55,16 +61,11 @@ public class CuentaBancaria
         }
     }
     
-    public override string ToString()
-    {
-        var cultura = CultureInfo.GetCultureInfo("es-ES");
-        var saldoFormateado = Saldo.ToString("C2", cultura);
-        return $"Titular: {Titular} | DNI: {DniTitular} | Saldo: {saldoFormateado} | Estado: {Estado}";
-    }
+    public override string ToString() => Formateador.FormatearCuenta(this);
     
     public override bool Equals(object? obj)
     {
-        return obj is CuentaBancaria otraCuenta && string.Equals(DniTitular, otraCuenta.DniTitular, StringComparison.OrdinalIgnoreCase);
+        return obj is CuentaBancaria otraCuenta && otraCuenta.DniTitular == DniTitular && otraCuenta.Saldo == Saldo;
     }
 
     public override int GetHashCode()

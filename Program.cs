@@ -1,99 +1,77 @@
 ﻿using System.Globalization;
 using System.Text;
-using System.Text.RegularExpressions;
-using GestionBancaria.Models.Clases;
-using GestionBancaria.Models.Enums;
 using GestionBancaria.Enums;
+using GestionBancaria.Models.Clases;
+using GestionBancaria.Utils;
 
 Console.OutputEncoding = Encoding.UTF8;
 
-
-var cuentaPrincipal = new CuentaBancaria
+var banco = new Banco
 {
-    Titular = "Laura Gómez",
-    DniTitular = "12345678Z"
-};
-cuentaPrincipal.IngresarDinero(1250.75m);
-
-var cuentaSecundaria = new CuentaBancaria
-{
-    Titular = "Laura Gómez",
-    DniTitular = "12345678Z"
-};
-cuentaSecundaria.IngresarDinero(300m);
-
-var cuentaBloqueada = new CuentaBancaria
-{
-    Titular = "Carlos Ruiz",
-    DniTitular = "87654321X",
-    Estado = EstadoCuenta.Bloqueada
+    Nombre = "Banco DAW",
+    Cuentas = BancoSemilla.ObtenerCuentasIniciales()
 };
 
 int opcion;
 
 do
 {
-    Console.WriteLine("\n=== GESTIÓN BANCARIA ===");
-    Console.WriteLine($"{(int)OpcionesMenu.MostrarInfo}. Mostrar info de todas las cuentas");
-    Console.WriteLine($"{(int)OpcionesMenu.IngresarDinero}. Ingresar dinero en cuenta principal");
-    Console.WriteLine($"{(int)OpcionesMenu.RetirarDinero}. Retirar dinero de cuenta principal");
-    Console.WriteLine($"{(int)OpcionesMenu.CambiarEstado}. Cambiar estado de cuenta principal (Operativa / Bloqueada)");
-    Console.WriteLine($"{(int)OpcionesMenu.ProbarOperacionBloqueada}. Probar operación en cuenta bloqueada");
-    Console.WriteLine($"{(int)OpcionesMenu.CompararCuentas}. Comparar titulares (por DNI)");
+    Console.WriteLine($"\n=== {banco.Nombre.ToUpper()} ===");
+    Console.WriteLine($"{(int)OpcionesMenu.ListarCuentas}. Listar cuentas");
+    Console.WriteLine($"{(int)OpcionesMenu.IngresarDinero}. Ingresar dinero");
+    Console.WriteLine($"{(int)OpcionesMenu.RetirarDinero}. Retirar dinero");
+    Console.WriteLine($"{(int)OpcionesMenu.OrdenarCuentasSaldo}. Ordenar cuentas por saldo");
+    Console.WriteLine($"{(int)OpcionesMenu.CompararCuentas}. Compara si las cuentas son iguales (Mismo titular y Saldo)");
     Console.WriteLine($"{(int)OpcionesMenu.Salir}. Salir");
     Console.Write("\nElige una opción: ");
 
-    var inputOpcion = (Console.ReadLine() ?? string.Empty).Trim();
-
-    var patronOpcion = @"^[1-7]$";
-    var regexOpcion = new Regex(patronOpcion);
-
-    opcion = 0;
-    if (regexOpcion.IsMatch(inputOpcion))
-        opcion = int.Parse(inputOpcion);
+    string inputOpcion = (Console.ReadLine() ?? string.Empty).Trim();
+    int.TryParse(inputOpcion, out opcion);
+    Console.WriteLine();
 
     try
     {
-        switch (opcion)
+        switch ((OpcionesMenu)opcion)
         {
-            case (int)OpcionesMenu.MostrarInfo:
-                Console.WriteLine($"[Principal]  {cuentaPrincipal}");
-                Console.WriteLine($"[Secundaria] {cuentaSecundaria}");
-                Console.WriteLine($"[Bloqueada]  {cuentaBloqueada}");
+            case OpcionesMenu.ListarCuentas:
+                foreach (var cuenta in banco.Cuentas)
+                {
+                    Console.WriteLine(cuenta);
+                }
                 break;
 
-            case (int)OpcionesMenu.IngresarDinero:
+            case OpcionesMenu.IngresarDinero:
+                int idIngreso = PedirId("Introduce el ID de la cuenta: ");
                 decimal ingreso = PedirCantidad("Cantidad a ingresar (€): ");
-                cuentaPrincipal.IngresarDinero(ingreso);
-                Console.WriteLine($"Ingreso realizado. Nuevo saldo: {cuentaPrincipal.Saldo:C2}");
+                banco.Ingresar(idIngreso, ingreso);
+                Console.WriteLine($"Ingreso realizado. Nuevo saldo: {Formateador.FormatearMoneda(banco.ObtenerCuenta(idIngreso).Saldo)}");
                 break;
 
-            case (int)OpcionesMenu.RetirarDinero:
+            case OpcionesMenu.RetirarDinero:
+                int idRetirada = PedirId("Introduce el ID de la cuenta: ");
                 decimal retirada = PedirCantidad("Cantidad a retirar (€): ");
-                cuentaPrincipal.RetirarDinero(retirada);
-                Console.WriteLine($"Retirada realizada. Nuevo saldo: {cuentaPrincipal.Saldo:C2}");
+                banco.Retirar(idRetirada, retirada);
+                Console.WriteLine($"Ingreso realizado. Nuevo saldo: {Formateador.FormatearMoneda(banco.ObtenerCuenta(idRetirada).Saldo)}");                break;
+            
+            case OpcionesMenu.OrdenarCuentasSaldo:
+                Console.WriteLine("--- Cuentas ordenadas por saldo (mayor a menor) ---");
+                foreach (var cuenta in banco.OrdenarCuentasPorSaldo(ascendente: false))
+                {
+                    Console.WriteLine(cuenta);
+                }
                 break;
+            
+            case OpcionesMenu.CompararCuentas:
+                int id1 = PedirId("Introduce el ID de la primera cuenta: ");
+                int id2 = PedirId("Introduce el ID de la segunda cuenta: ");
 
-            case (int)OpcionesMenu.CambiarEstado:
-                cuentaPrincipal.Estado = cuentaPrincipal.Estado == EstadoCuenta.Operativa
-                    ? EstadoCuenta.Bloqueada
-                    : EstadoCuenta.Operativa;
-                Console.WriteLine($"Estado actualizado a: {cuentaPrincipal.Estado}");
+                bool iguales = banco.SonCuentasIguales(id1, id2);
+                Console.WriteLine(iguales
+                    ? $"Las cuentas {id1} y {id2} son IGUALES (mismo DNI y mismo saldo)."
+                    : $"Las cuentas {id1} y {id2} son DIFERENTES.");
                 break;
-
-            case (int)OpcionesMenu.ProbarOperacionBloqueada:
-                Console.WriteLine("Intentando ingresar 100 € en la cuenta bloqueada...");
-                cuentaBloqueada.IngresarDinero(100m);
-                break;
-
-            case (int)OpcionesMenu.CompararCuentas:
-                bool mismaTitular = cuentaPrincipal.Equals(cuentaSecundaria);
-                bool mismoCarlos = cuentaPrincipal.Equals(cuentaBloqueada);
-                Console.WriteLine($"¿Principal y Secundaria son del mismo titular?: {mismaTitular}");
-                Console.WriteLine($"¿Principal y Bloqueada son del mismo titular?: {mismoCarlos}");
-                break;
-
-            case (int)OpcionesMenu.Salir:
+            
+            case OpcionesMenu.Salir:
                 Console.WriteLine("Cerrando App...");
                 break;
 
@@ -101,6 +79,10 @@ do
                 Console.WriteLine("Opción no válida.");
                 break;
         }
+    }
+    catch (KeyNotFoundException ex)
+    {
+        Console.WriteLine($"[Cuenta no encontrada]: {ex.Message}");
     }
     catch (ArgumentException ex)
     {
@@ -112,19 +94,31 @@ do
     }
 } while (opcion != (int)OpcionesMenu.Salir);
 
-static decimal PedirCantidad(string mensaje)
+static int PedirId(string mensaje)
 {
-    var culturaEspana = CultureInfo.GetCultureInfo("es-ES");
-
     while (true)
     {
         Console.Write(mensaje);
-        string? entrada = Console.ReadLine()?.Replace('.', ',');
+        if (int.TryParse(Console.ReadLine()?.Trim(), out int id) && id > 0)
+        {
+            return id;
+        }
+        Console.WriteLine("ID inválido. Introduce un número entero mayor que 0.");
+    }
+}
 
-        if (decimal.TryParse(entrada, NumberStyles.Number, culturaEspana, out decimal cantidad))
+static decimal PedirCantidad(string mensaje)
+{
+    while (true)
+    {
+        Console.Write(mensaje);
+        string? entrada = Console.ReadLine()?.Trim().Replace(',', '.');
+
+        if (decimal.TryParse(entrada, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal cantidad))
         {
             return cantidad;
         }
         Console.WriteLine("Formato inválido. Introduce un número válido (ej. 30,50 o 30.50).");
     }
 }
+

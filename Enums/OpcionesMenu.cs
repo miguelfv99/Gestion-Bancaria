@@ -2,11 +2,10 @@
 
 public enum OpcionesMenu
 {
-    MostrarInfo = 1,
+    ListarCuentas = 1,
     IngresarDinero = 2,
     RetirarDinero = 3,
-    CambiarEstado = 4,
-    ProbarOperacionBloqueada = 5,
-    CompararCuentas = 6,
-    Salir = 7
+    OrdenarCuentasSaldo = 4,
+    CompararCuentas = 5,
+    Salir = 6
 }
